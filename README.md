@@ -1,26 +1,48 @@
-# My OTT — Android TV starter project
 
-This is a native Android Studio project targeting Android 9 (API 28) and later.
+name: Build My OTT APK
 
-## Included
-- Premium dark OTT home screen with TV-friendly focusable tiles.
-- YouTube and ARY Plus opened in an in-app WebView (not an external browser).
-- Integrated Media3/ExoPlayer playback for a direct authorized HLS/video URL.
-- Guest-style stream playback without requiring an account.
-- Landscape orientation and Android TV launcher category.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
 
-## Important service limitations
-- YouTube's TV website may or may not allow playback in the device's WebView.
-- ARY Plus may require Google Play Services, account authentication, regional availability, or supported DRM. This embedded web route is not guaranteed to work on every TV.
-- Netflix generally requires its official supported app and DRM certification. This starter does not bypass Netflix DRM and does not claim Netflix playback inside this app.
-- M3U playlist parsing and Xtream Codes account integration are not yet implemented; this first version accepts a direct stream URL.
-- Use only streams and accounts you are authorized to access.
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-## Build
-1. Install Android Studio on Windows.
-2. Open this folder as an existing project.
-3. Allow Gradle sync and install the Android SDK Platform 35.
-4. Select Build > Build Bundle(s) / APK(s) > Build APK(s).
-5. Install the generated APK on your Android TV. For your Android 9 TV, minimum API 28 is supported.
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
 
-This is a starter application source project, not a prebuilt APK.
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y android-sdk
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required SDK packages
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: My-OTT-Android-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
